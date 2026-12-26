@@ -540,6 +540,14 @@
     .lb-arrow:hover { background: var(--m-olive-dk); }
     #lightbox-img { max-width: 100%; max-height: 72vh; object-fit: contain; border-radius: 16px; flex: 1; animation: fadeInScale 0.25s ease; }
     #lightbox-video { display: none; width: 100%; max-width: 920px; max-height: 75vh; border-radius: 16px; background: #000; box-shadow: 0 18px 60px rgba(0,0,0,0.45); animation: fadeInScale 0.25s ease; }
+    #lightbox-pdf { display: none; width: min(92vw, 1020px); height: 78vh; border: none; border-radius: 16px; background: #ffffff; box-shadow: 0 18px 60px rgba(0,0,0,0.45); animation: fadeInScale 0.25s ease; }
+    .lightbox-open-tab {
+      display: none; margin-top: 0.7rem; align-items: center; gap: 0.4rem;
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.3);
+      color: #ffffff; text-decoration: none; font-size: 0.8rem; font-weight: 500;
+      padding: 0.35rem 1rem; border-radius: 50px; transition: var(--transition);
+    }
+    .lightbox-open-tab:hover { background: var(--m-olive-dk); }
     @keyframes fadeInScale { from { opacity:0; transform: scale(0.94); } to { opacity:1; transform: scale(1); } }
     .lightbox-thumbnails { display: flex; gap: 8px; margin-top: 1.2rem; overflow-x: auto; max-width: 100%; padding-bottom: 4px; }
     .lightbox-thumbnails img { width: 64px; height: 50px; object-fit: cover; border-radius: 8px; cursor: pointer; opacity: 0.55; border: 2px solid transparent; transition: var(--transition); flex-shrink: 0; }
@@ -690,7 +698,7 @@
   <div class="section-header reveal">
     <span class="section-label">✦ Nhật ký học tập</span>
     <h2 class="section-title">6 Tuần <em>thực hành</em></h2>
-    <p class="section-desc">Xem trực tiếp video bài tập Tuần 1 ngay trên tường portfolio và tải xuống báo cáo chi tiết các tuần còn lại.</p>
+    <p class="section-desc">Xem trực tiếp video bài tập Tuần 1 và mở xem trực tiếp các báo cáo PDF từ Tuần 2 đến Tuần 6 ngay trên portfolio.</p>
   </div>
   <div class="weeks-grid" id="weeksGrid">
     <!-- Rendered by JS -->
@@ -764,10 +772,12 @@
     <button class="lb-arrow" id="lbPrev" title="Ảnh trước">‹</button>
     <img id="lightbox-img" src="" alt="Ảnh phóng to" />
     <video id="lightbox-video" controls playsinline preload="metadata"></video>
+    <iframe id="lightbox-pdf" title="Xem tài liệu PDF"></iframe>
     <button class="lb-arrow" id="lbNext" title="Ảnh tiếp theo">›</button>
   </div>
   <div class="lightbox-thumbnails" id="lbThumbs"></div>
   <div id="lightbox-counter"></div>
+  <a class="lightbox-open-tab" id="lbOpenTab" href="#" target="_blank" rel="noopener">↗ Mở ở tab mới</a>
 </div>
 
 <script>
@@ -865,7 +875,7 @@ function renderWeeks() {
          </div>`
       : (week.video
           ? ''
-          : `<p class="no-images" id="no-img-${week.id}">📄 Tuần này bao gồm báo cáo (pdf)</p>`);
+          : `<p class="no-images" id="no-img-${week.id}">📄 Nhấn nút bên dưới để xem trực tiếp báo cáo PDF</p>`);
 
     const headerHTML = `
       <div class="week-header">
@@ -887,12 +897,14 @@ function renderWeeks() {
       </div>
       ${stripHTML}
       <div class="report-area">
-        ${week.reports.map(r => `<a class="report-btn" href="${encodeURI(r.file)}" download><span class="rb-icon">⬇️</span>${r.label}</a>`).join('')}
+        ${week.reports.map(r => r.file.toLowerCase().endsWith('.pdf')
+          ? `<button type="button" class="report-btn" onclick="openPdfLightbox(${idx}, '${r.file}')"><span class="rb-icon">👁️</span>Xem ${r.label.replace(/^📄\s*/, '')}</button>`
+          : `<a class="report-btn" href="${encodeURI(r.file)}" download><span class="rb-icon">⬇️</span>${r.label}</a>`).join('')}
       </div>
       <button class="add-photo-btn" onclick="document.getElementById('upload-${week.id}').click()">📷 Thêm ảnh</button>
       <input type="file" accept="image/*" multiple class="hidden-file-input" id="upload-${week.id}" onchange="handleUpload(event, ${week.id})" />
       <div class="week-footer">
-        <span class="image-count" id="count-${week.id}">${week.video ? '🎬 Video MP4' + (imgCount > 0 ? ' · ' + imgCount + ' ảnh' : '') : '📷 ' + (imgCount > 0 ? imgCount + ' ảnh minh hoạ' : 'Báo cáo văn bản')}</span>
+        <span class="image-count" id="count-${week.id}">${week.video ? '🎬 Video MP4' + (imgCount > 0 ? ' · ' + imgCount + ' ảnh' : '') : (imgCount > 0 ? '📷 ' + imgCount + ' ảnh minh hoạ' : '📄 Báo cáo PDF')}</span>
         ${imgCount > 0 ? `<button class="view-btn" onclick="openLightbox(${idx}, 0)">Xem tất cả →</button>` : `<span id="viewbtn-${week.id}"></span>`}
       </div>
     `;
@@ -949,9 +961,13 @@ function openLightbox(weekIdx, imgIdx) {
   lbWeekIndex = weekIdx;
   lbImgIndex  = imgIdx;
   const lbVideo = document.getElementById('lightbox-video');
+  const lbPdf = document.getElementById('lightbox-pdf');
   lbVideo.pause();
   lbVideo.removeAttribute('src');
   lbVideo.style.display = 'none';
+  lbPdf.src = 'about:blank';
+  lbPdf.style.display = 'none';
+  document.getElementById('lbOpenTab').style.display = 'none';
   document.getElementById('lightbox-img').style.display = 'block';
   document.getElementById('lbPrev').style.display = 'flex';
   document.getElementById('lbNext').style.display = 'flex';
@@ -969,7 +985,11 @@ function openVideoLightbox(weekIdx) {
 
   const lbImg = document.getElementById('lightbox-img');
   const lbVideo = document.getElementById('lightbox-video');
+  const lbPdf = document.getElementById('lightbox-pdf');
   lbImg.style.display = 'none';
+  lbPdf.src = 'about:blank';
+  lbPdf.style.display = 'none';
+  document.getElementById('lbOpenTab').style.display = 'none';
   document.getElementById('lbPrev').style.display = 'none';
   document.getElementById('lbNext').style.display = 'none';
   document.getElementById('lbThumbs').style.display = 'none';
@@ -982,12 +1002,44 @@ function openVideoLightbox(weekIdx) {
   lbVideo.play().catch(() => {});
 }
 
+function openPdfLightbox(weekIdx, pdfFile) {
+  const week = WEEKS[weekIdx];
+  if (!week || !pdfFile) return;
+
+  const lbImg = document.getElementById('lightbox-img');
+  const lbVideo = document.getElementById('lightbox-video');
+  const lbPdf = document.getElementById('lightbox-pdf');
+  const lbOpenTab = document.getElementById('lbOpenTab');
+  const encodedPdf = encodeURI(pdfFile);
+
+  lbVideo.pause();
+  lbVideo.removeAttribute('src');
+  lbVideo.style.display = 'none';
+  lbImg.style.display = 'none';
+  document.getElementById('lbPrev').style.display = 'none';
+  document.getElementById('lbNext').style.display = 'none';
+  document.getElementById('lbThumbs').style.display = 'none';
+
+  lbPdf.src = encodedPdf;
+  lbPdf.style.display = 'block';
+  lbOpenTab.href = encodedPdf;
+  lbOpenTab.style.display = 'inline-flex';
+  document.getElementById('lbWeekTitle').textContent = `✦ Tuần ${week.id}: ${week.title} – PDF`;
+  document.getElementById('lightbox-counter').textContent = pdfFile;
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
 function closeLightbox() {
   const lbVideo = document.getElementById('lightbox-video');
+  const lbPdf = document.getElementById('lightbox-pdf');
   lbVideo.pause();
   lbVideo.removeAttribute('src');
   lbVideo.load();
   lbVideo.style.display = 'none';
+  lbPdf.src = 'about:blank';
+  lbPdf.style.display = 'none';
+  document.getElementById('lbOpenTab').style.display = 'none';
   document.getElementById('lightbox-img').style.display = 'block';
   document.getElementById('lbPrev').style.display = 'flex';
   document.getElementById('lbNext').style.display = 'flex';
