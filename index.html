@@ -698,7 +698,7 @@
   <div class="section-header reveal">
     <span class="section-label">✦ Nhật ký học tập</span>
     <h2 class="section-title">6 Tuần <em>thực hành</em></h2>
-    <p class="section-desc">Xem trực tiếp video bài tập Tuần 1 và mở xem trực tiếp các báo cáo PDF từ Tuần 2 đến Tuần 6 ngay trên portfolio.</p>
+    <p class="section-desc">Tải xuống video bài tập Tuần 1 và mở xem trực tiếp các báo cáo PDF từ Tuần 2 đến Tuần 6 ngay trên portfolio.</p>
   </div>
   <div class="weeks-grid" id="weeksGrid">
     <!-- Rendered by JS -->
@@ -787,11 +787,10 @@ const WEEKS = [
     id: 1,
     title: "Quản lý tệp và thư mục",
     subtitle: "Video thực hành & tổ chức dữ liệu",
-    desc: "Thực hành tạo cấu trúc thư mục logic, đặt tên tệp theo quy tắc nhất quán và quản lý dữ liệu hiệu quả qua video bài tập được trưng bày trực tiếp trên tường portfolio.",
+    desc: "Thực hành tạo cấu trúc thư mục logic, đặt tên tệp theo quy tắc nhất quán và quản lý dữ liệu hiệu quả qua video bài tập (tải về để xem).",
     tasks: ["Tạo cấu trúc thư mục nhiều cấp", "Áp dụng quy tắc đặt tên tệp", "Trình bày thao tác qua video MP4"],
     images: [],
-    video: "bài tập tuần 1.mp4",
-    reports: [{ label: "🎬 Tải Video Tuần 1", file: "bài tập tuần 1.mp4" }],
+    reports: [{ label: "🎬 Tải Video Tuần 1 (MP4)", file: "bài tập tuần 1.mp4" }],
     bg1: "var(--m-warm)", bg2: "var(--m-light)", accent: "var(--m-olive-dk)",
     emoji: "🗂️",
   },
@@ -873,8 +872,8 @@ function renderWeeks() {
       ? `<div class="gallery-strip" id="strip-${week.id}">
           ${allImgs.map((src, i) => `<img src="${src}" onclick="openLightbox(${idx}, ${i})" />`).join('')}
          </div>`
-      : (week.video
-          ? ''
+      : (week.id === 1
+          ? `<p class="no-images" id="no-img-${week.id}">🎬 Nhấn nút bên dưới để tải video về máy và xem</p>`
           : `<p class="no-images" id="no-img-${week.id}">📄 Nhấn nút bên dưới để xem trực tiếp báo cáo PDF</p>`);
 
     const headerHTML = `
@@ -904,7 +903,7 @@ function renderWeeks() {
       <button class="add-photo-btn" onclick="document.getElementById('upload-${week.id}').click()">📷 Thêm ảnh</button>
       <input type="file" accept="image/*" multiple class="hidden-file-input" id="upload-${week.id}" onchange="handleUpload(event, ${week.id})" />
       <div class="week-footer">
-        <span class="image-count" id="count-${week.id}">${week.video ? '🎬 Video MP4' + (imgCount > 0 ? ' · ' + imgCount + ' ảnh' : '') : (imgCount > 0 ? '📷 ' + imgCount + ' ảnh minh hoạ' : '📄 Báo cáo PDF')}</span>
+        <span class="image-count" id="count-${week.id}">${week.id === 1 ? '🎬 Video MP4 (tải về xem)' : (imgCount > 0 ? '📷 ' + imgCount + ' ảnh minh hoạ' : '📄 Báo cáo PDF')}</span>
         ${imgCount > 0 ? `<button class="view-btn" onclick="openLightbox(${idx}, 0)">Xem tất cả →</button>` : `<span id="viewbtn-${week.id}"></span>`}
       </div>
     `;
